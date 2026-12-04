@@ -144,7 +144,8 @@ def main() -> int:
     if args.first_org:
         html = put_org_first(html, args.first_org)
     html = move_upgrade_notes_last(html)
-    if args.previous:
+    # release_notes.py adds the line itself after the release exists.
+    if args.previous and "<p>Changes since " not in html:
         html = compare_line(project, args.previous, args.period) + html
 
     out = args.out.expanduser()
