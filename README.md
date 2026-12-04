@@ -19,6 +19,7 @@ Each project has its own directory (`{project}/cache/`, `{project}/reports/`, et
 | `scripts/release_prep.py` | Pre-release checklist for a GitLab milestone |
 | `scripts/combined_milestone_report.py` | Merge multiple milestone reports; compare to Drupal.org |
 | `scripts/mr_release_notes.py` | Collect the "Release notes" sections of merged MRs for a milestone |
+| `scripts/drupalorg_release_html.py` | Build the HTML for the Drupal.org release form from a release notes draft |
 
 ## AI usage
 
@@ -269,6 +270,24 @@ Each run writes `{project}/summaries/{milestone}.prompt.md` alongside the HTML r
 
 Optional upgrade notes: write Markdown in `summaries/{milestone}.upgrade.md`. The report shows it under an **Upgrade notes** heading after the summary. Raw HTML is escaped, and issue references such as `#1234567+s` become issue links.
 
+### HTML for the Drupal.org release form
+
+`drupalorg_release_html.py` builds the final HTML for the release form from a Markdown release notes draft:
+
+```bash
+python3 scripts/drupalorg_release_html.py --period "1.0.0" \
+  --draft ~/path/1.0.0-release-notes-draft.md \
+  --out ~/path/1.0.0-drupalorg-release-notes.html \
+  --previous "1.0.0-rc3" --first-org "Salsa Digital"
+```
+
+1. It copies the draft from `### Requirements` (change it with `--start-heading`) to the end into `summaries/{period}.upgrade.md`. Headings move one level down, and nested list content gets 4-space indentation, as Python-Markdown needs.
+2. It runs `release_notes.py --period {period}`.
+3. It moves **Upgrade notes** to the end of the report, after the release notes from merge requests.
+4. Optional: `--first-org` puts one organization first in the Organizations line, and `--previous` adds a "Changes since {previous} (compare)" line at the top.
+
+Run `mr_release_notes.py` first, so that the report has the MR release notes. Do not put a bare `#1234567` inside Markdown link text in the draft: the report turns it into a link, and a link in a link breaks the HTML.
+
 ### Manual fine-tuning
 
 **Hide issues from lists** — add IIDs to `{project}/exclude_from_lists.txt`. Hidden issues stay in contributor counts and additional section totals.
@@ -380,6 +399,18 @@ python3 scripts/credit_audit.py --project my_module
 --write-output           Write reports/milestone-assignments.html
 ```
 
+### `drupalorg_release_html.py`
+
+```
+--project NAME           Project machine name
+--period VERSION         Release, e.g. 1.0.0 (required)
+--draft FILE             Release notes draft in Markdown (required)
+--out FILE               HTML file to write (required)
+--start-heading TEXT     First draft heading to copy (default: "### Requirements")
+--previous VERSION       Add a "Changes since VERSION (compare)" line
+--first-org NAME         Organization to show first in the Organizations line
+```
+
 ## Data sources
 
 | Data | Source |
@@ -407,6 +438,8 @@ scripts/
   credit_audit.py             Credit audit + approvals
   combined_milestone_report.py  Merge milestones; Drupal.org comparison
   gitlab_activity.py          GitLab comment lookup
+  mr_release_notes.py         Release notes from merged MRs
+  drupalorg_release_html.py   HTML for the Drupal.org release form
 
 ai_context/
   config.json
